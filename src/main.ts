@@ -30,7 +30,7 @@ export default class CanvasCenterEdgesPlugin extends Plugin {
   }
 
   onunload() {
-    if (this.frame !== null) cancelAnimationFrame(this.frame);
+    if (this.frame !== null) window.cancelAnimationFrame(this.frame);
     for (const canvas of this.openCanvases())
       for (const edge of canvas.edges.values())
         if (this.redrawn.has(edge)) this.restore(canvas, edge);
@@ -43,11 +43,12 @@ export default class CanvasCenterEdgesPlugin extends Plugin {
    */
   private listenAfterAdvancedCanvas() {
     const workspace = this.app.workspace;
-    const original = workspace.trigger;
+    const previous = Object.getOwnPropertyDescriptor(workspace, "trigger");
+    const original = workspace.trigger.bind(workspace) as (name: string, ...data: unknown[]) => void;
     let active = true;
 
     const patched = (name: string, ...data: unknown[]) => {
-      original.call(workspace, name, ...data);
+      original(name, ...data);
       if (!active) return;
       if (name === "advanced-canvas:edge-changed")
         this.update(data[0] as Canvas, data[1] as CanvasEdge);
@@ -56,7 +57,10 @@ export default class CanvasCenterEdgesPlugin extends Plugin {
     workspace.trigger = patched;
     this.register(() => {
       active = false;
-      if (workspace.trigger === patched) workspace.trigger = original;
+      // If another plugin has wrapped this since, leave it: inactive, it only passes calls on.
+      if (Object.getOwnPropertyDescriptor(workspace, "trigger")?.value !== patched) return;
+      if (previous) Object.defineProperty(workspace, "trigger", previous);
+      else Reflect.deleteProperty(workspace, "trigger");
     });
   }
 
@@ -68,7 +72,7 @@ export default class CanvasCenterEdgesPlugin extends Plugin {
 
   private refreshSoon() {
     if (this.frame !== null) return;
-    this.frame = requestAnimationFrame(() => {
+    this.frame = window.requestAnimationFrame(() => {
       this.frame = null;
       for (const canvas of this.openCanvases())
         for (const edge of canvas.edges.values()) this.update(canvas, edge);
@@ -137,7 +141,7 @@ export default class CanvasCenterEdgesPlugin extends Plugin {
     this.redrawn.delete(edge);
     for (const lineEnd of [edge.fromLineEnd, edge.toLineEnd]) lineEnd?.el?.style.removeProperty("display");
     // Not now: this can run while the canvas is working through its list of dirty edges.
-    setTimeout(() => canvas.markDirty(edge));
+    window.setTimeout(() => canvas.markDirty(edge));
   }
 }
 

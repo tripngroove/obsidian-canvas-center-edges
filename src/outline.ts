@@ -1,3 +1,4 @@
+import { arrayBufferToBase64, requestUrl } from "obsidian";
 import { BBox, Canvas, CanvasNode, Point } from "./types";
 
 /**
@@ -142,9 +143,7 @@ export class OutlineReader {
       parent = part;
     }
     for (const svg of svgsOf(el)) copy.appendChild(svg.cloneNode(true));
-    copy.style.visibility = "hidden";
-    copy.style.width = `${w}px`;
-    copy.style.height = `${h}px`;
+    copy.setCssProps({ visibility: "hidden", width: `${w}px`, height: `${h}px` });
     canvas.canvasEl.appendChild(copy);
     try {
       return this.read(copy, w, h);
@@ -373,7 +372,7 @@ function toPath2D(shape: SVGGeometryElement): Path2D {
 
 let hitTester: CanvasRenderingContext2D | null = null;
 function pathContains(p: SvgPath, x: number, y: number): boolean {
-  hitTester ??= document.createElement("canvas").getContext("2d");
+  hitTester ??= createEl("canvas").getContext("2d");
   if (!hitTester) return false;
   hitTester.lineWidth = p.strokeWidth;
   hitTester.lineJoin = "round";
@@ -475,7 +474,7 @@ async function drawBitmap(css: string, w: number, h: number): Promise<Bitmap> {
   image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   await image.decode();
 
-  const canvas = document.createElement("canvas");
+  const canvas = createEl("canvas");
   canvas.width = bw;
   canvas.height = bh;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -491,13 +490,9 @@ async function drawBitmap(css: string, w: number, h: number): Promise<Bitmap> {
 async function inlineUrls(css: string): Promise<string> {
   const urls = new Set(Array.from(css.matchAll(/url\("((?!data:|#)[^"]+)"\)/g), m => m[1]));
   for (const url of urls) {
-    const blob = await (await fetch(url)).blob();
-    const data = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(blob);
-    });
+    const response = await requestUrl(url);
+    const type = response.headers["content-type"] ?? "image/svg+xml";
+    const data = `data:${type};base64,${arrayBufferToBase64(response.arrayBuffer)}`;
     css = css.split(url).join(data);
   }
   return css;

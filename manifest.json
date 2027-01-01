@@ -2,8 +2,8 @@
   "id": "canvas-center-edges",
   "name": "Canvas Center Edges",
   "version": "0.1.0",
-  "minAppVersion": "1.5.0",
-  "description": "Makes Advanced Canvas \"direct\" edges point at the center of each node and stop at its visible outline, whatever its shape.",
-  "author": "logan",
+  "minAppVersion": "1.13.0",
+  "description": "Point the direct edges of Advanced Canvas at the center of each node and stop them at its visible outline, whatever its shape.",
+  "author": "Space Pirates Guild",
   "isDesktopOnly": false
 }
