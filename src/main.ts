@@ -44,7 +44,7 @@ export default class CanvasCenterEdgesPlugin extends Plugin {
   private listenAfterAdvancedCanvas() {
     const workspace = this.app.workspace;
     const previous = Object.getOwnPropertyDescriptor(workspace, "trigger");
-    const original = workspace.trigger.bind(workspace) as (name: string, ...data: unknown[]) => void;
+    const original: (name: string, ...data: unknown[]) => void = workspace.trigger.bind(workspace);
     let active = true;
 
     const patched = (name: string, ...data: unknown[]) => {
