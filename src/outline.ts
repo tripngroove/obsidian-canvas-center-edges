@@ -133,7 +133,7 @@ export class OutlineReader {
     if (!canvas.canvasEl.isConnected) return null;
 
     // Obsidian takes off-screen nodes out of the page, which leaves them unstyled.
-    // Measure an invisible, empty copy instead.
+    // Measure an empty copy instead. It is removed again before the next paint.
     const copy = el.cloneNode(false) as HTMLElement;
     let parent = copy;
     for (const selector of [".canvas-node-container", ".canvas-node-content"]) {
@@ -143,7 +143,7 @@ export class OutlineReader {
       parent = part;
     }
     for (const svg of svgsOf(el)) copy.appendChild(svg.cloneNode(true));
-    copy.setCssProps({ visibility: "hidden", width: `${w}px`, height: `${h}px` });
+    copy.setCssProps({ width: `${w}px`, height: `${h}px` });
     canvas.canvasEl.appendChild(copy);
     try {
       return this.read(copy, w, h);
